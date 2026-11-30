@@ -5,6 +5,7 @@
 package service
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/AccelByte/accelbyte-go-sdk/platform-sdk/pkg/platformclient/fulfillment"
@@ -12,10 +13,12 @@ import (
 	"github.com/AccelByte/accelbyte-go-sdk/services-api/pkg/service/platform"
 )
 
-// grantEntitlement is a shared function to grant entitlements to users
-func grantEntitlement(fulfillmentService platform.FulfillmentService, namespace string, userID string, itemID string) error {
+// grantEntitlement is a shared function to grant entitlements to users. ctx carries the trace, so the
+// AGS call shows up as a child of the event handler span.
+func grantEntitlement(ctx context.Context, fulfillmentService platform.FulfillmentService, namespace string, userID string, itemID string) error {
 	quantity := int32(1)
 	fulfillmentResponse, err := fulfillmentService.FulfillItemShort(&fulfillment.FulfillItemParams{
+		Context:   ctx,
 		Namespace: namespace,
 		UserID:    userID,
 		Body: &platformclientmodels.FulfillmentRequest{

@@ -9,6 +9,7 @@ import (
 	pb "extend-event-handler/pkg/pb/accelbyte-asyncapi/iam/account/v1"
 
 	"extend-event-handler/pkg/common"
+	"extend-event-handler/pkg/observability"
 
 	"github.com/AccelByte/accelbyte-go-sdk/services-api/pkg/factory"
 	"github.com/AccelByte/accelbyte-go-sdk/services-api/pkg/repository"
@@ -46,12 +47,13 @@ func NewLoginHandler(
 func (o *LoginHandler) OnMessage(ctx context.Context, msg *pb.UserLoggedIn) (*emptypb.Empty, error) {
 	scope := common.GetScopeFromContext(ctx, "LoginHandler.OnMessage")
 	defer scope.Finish()
+	scope.TagEvent(msg)
 
-	scope.Log.Info("received an event", "event", msg)
+	scope.Log.Info("received an event")
 
-	err := grantEntitlement(o.fulfillment, o.namespace, msg.UserId, itemIdToGrant)
-
+	err := grantEntitlement(scope.Ctx, o.fulfillment, o.namespace, msg.UserId, itemIdToGrant)
 	if err != nil {
+		observability.RecordError(scope.Ctx, err, "failed to grant entitlement")
 		return &emptypb.Empty{}, status.Errorf(codes.Internal, "failed to grant entitlement: %v", err)
 	}
 
